@@ -101,10 +101,8 @@ I get error  ---> System.InvalidOperationException: Error while validating the s
 So I added also to the Program.cs all the DI missing.
 
 
-6.
-
-7. Controller with Exceptions
-8. Statistics
+6. Controller with Exceptions
+7. Statistics
 
 Goal: Create an API endpoint to retrieve request statistics. Specifically, return for each API
 the total number of requests and the average response time, grouped in
@@ -117,3 +115,20 @@ I will create a DelegatingHandler in each source's HttpClient times every outgoi
 Let's define our Models, Options
 Link the StatisticHanlder with the Provider HTTP pipeline.
 For atomic updates and consistent snapshopts for reders I used   a ConcurrentDictionary with a lock per API for the store.
+
+
+8. Goal:Implement a background service that periodically analyzes performance statistics
+and logs performance anomalies (e.g. when the average performance of an external
+API over the last 5 minutes is over 50% bigger than the average performance of the
+API).
+
+The detector is pure logic over the statistics store, tested with a
+fake clock. The background service  runs it on a PeriodicTimer and logs structured
+warnings.
+
+
+9. Goal: Secure the API using JWT bearer authentication.
+
+The demo issues its own HMAC-signed tokens to keep the project
+self-contained. In production I would delegate sign-in to an identity provider and only validate tokens here. I uncomment the [Authorize] on the controllers
+

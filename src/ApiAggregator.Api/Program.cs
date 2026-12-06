@@ -1,15 +1,33 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ApiAggregator.Api.Auth;
+using ApiAggregator.Api.Monitoring;
 using ApiAggregator.Api.Providers;
 using ApiAggregator.Api.Services;
 using ApiAggregator.Api.Statistics;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(json => json.JsonSerializerOptions.Converters.Add(new
+        JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi(openApi => openApi.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+
+// --- Shared infrastructure ---
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache(cache => cache.SizeLimit = 1_000); // at most 1,000
 
 // Configure provider options from configuration sections
 AddProviderOptions<ProviderOptions.GitHubOptions>(
@@ -53,6 +71,33 @@ AddProviderOptions<StatisticsOptions>(
         && options.SampleRetention > TimeSpan.Zero,
     "Statistics thresholds and sample retention must be greater than zero.");
 
+AddProviderOptions<PerformanceMonitorOptions>(
+    builder.Services,
+    builder.Configuration,
+    PerformanceMonitorOptions.SectionName,
+    options => options.CheckInterval > TimeSpan.Zero
+        && options.RecentWindow > TimeSpan.Zero
+        && options.AnomalyThreshold > 0
+        && options.MinimumRequests > 0,
+    "Performance monitor options must be greater than zero.");
+
+AddProviderOptions<JwtOptions>(
+    builder.Services,
+    builder.Configuration,
+    JwtOptions.SectionName,
+    options => !string.IsNullOrWhiteSpace(options.Issuer)
+        && !string.IsNullOrWhiteSpace(options.Audience)
+        && !string.IsNullOrWhiteSpace(options.SigningKey)
+        && options.SigningKey.Length >= 32
+        && options.ExpiryMinutes > 0
+        && !string.IsNullOrWhiteSpace(options.DemoUser)
+        && !string.IsNullOrWhiteSpace(options.DemoPassword),
+    "Jwt options are invalid.");
+
+// --- Statistics and the background anomaly monitor ---
+builder.Services.AddSingleton<IApiStatisticsStore, InMemoryApiStatisticsStore>();
+builder.Services.AddSingleton<PerformanceAnomalyDetector>();
+builder.Services.AddHostedService<PerformanceMonitorService>();
 
 // Register external API providers with typed HttpClients
 builder.Services.AddExternalApiProvider<WeatherProvider>(WeatherProvider.Name);
@@ -75,28 +120,44 @@ builder.Services.AddExternalApiProvider<HackerNewsProvider>(
 
 builder.Services.AddScoped<IAggregationService, AggregationService>();
 
-// Each cache entry has Size = 1, so at most 1,000 provider results are kept in memory.
-builder.Services.AddMemoryCache(cache => cache.SizeLimit = 1_000);
-builder.Services.AddSingleton(TimeProvider.System);
+
+// --- JWT authentication ---
+var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
+builder.Services.AddOptions<JwtOptions>().Bind(jwtSection).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddSingleton<TokenService>();
+
+var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(bearer => bearer.TokenValidationParameters = new
+    TokenValidationParameters
+{
+    ValidateIssuer = true,
+    ValidIssuer = jwt.Issuer,
+    ValidateAudience = true,
+    ValidAudience = jwt.Audience,
+    ValidateIssuerSigningKey = true,
+    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+    ValidateLifetime = true,
+    ClockSkew = TimeSpan.FromSeconds(30)
+});
+builder.Services.AddAuthorization();
+
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// --- HTTP pipeline ---
+app.UseExceptionHandler(); // unhandled exceptions -> 500 ProblemDetails,
+app.UseStatusCodePages(); // empty 401/404 responses -> ProblemDetails
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi(); // /openapi/v1.json
+    app.MapScalarApiReference(); // /scalar/v1
 }
-
 app.UseHttpsRedirection();
+app.UseAuthentication();
 
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
-
-
 
 static void AddProviderOptions<TOptions>(
     IServiceCollection services,

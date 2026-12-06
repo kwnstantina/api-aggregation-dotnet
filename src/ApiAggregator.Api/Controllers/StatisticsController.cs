@@ -5,7 +5,7 @@ namespace ApiAggregator.Api.Controllers;
 
 [ApiController]
 [Route("api/statistics")]
-//[Authorize]
+[Authorize]
 [Produces("application/json")]
 public sealed class StatisticsController :ControllerBase
 {

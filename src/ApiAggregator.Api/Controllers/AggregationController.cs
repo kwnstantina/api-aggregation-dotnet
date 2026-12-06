@@ -7,7 +7,7 @@ namespace ApiAggregator.Api.Controllers
 {
     [ApiController]
     [Route("api/aggregation")]
-    //[Authorize]
+    [Authorize]
     [Produces("application/json")]
     public class AggregationController : ControllerBase
     {
