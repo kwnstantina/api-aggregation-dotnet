@@ -99,3 +99,21 @@ Circuit break per retry not to act per result.
 I get error  ---> System.InvalidOperationException: Error while validating the service descriptor 'ServiceType: ApiAggregator.Api.Services.IAggregationService Lifetime: Scoped ImplementationType: ApiAggregator.Api.Services.AggregationService': Unable to resolve service for type 'Microsoft.Extensions.Caching.Memory.IMemoryCache' while attempting to activate 'ApiAggregator.Api.Services.AggregationService'. 
 
 So I added also to the Program.cs all the DI missing.
+
+
+6.
+
+7. Controller with Exceptions
+8. Statistics
+
+Goal: Create an API endpoint to retrieve request statistics. Specifically, return for each API
+the total number of requests and the average response time, grouped in
+performance buckets (e.g. fast &lt;100ms, average 100-200ms, slow &gt; 200ms – the
+values are indicative feel free to tweak). For the purposes of the exercise source
+data can be stored in memory.
+
+I will create a DelegatingHandler in each source's HttpClient times every outgoing call and writes it to a thread-safe in-memory store. GET /api/statistics reads the store and returns, per API, the request count and average time, split into fast / average / slow buckets.
+
+Let's define our Models, Options
+Link the StatisticHanlder with the Provider HTTP pipeline.
+For atomic updates and consistent snapshopts for reders I used   a ConcurrentDictionary with a lock per API for the store.

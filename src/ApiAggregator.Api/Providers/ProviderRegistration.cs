@@ -1,3 +1,5 @@
+using ApiAggregator.Api.Statistics;
+
 namespace ApiAggregator.Api.Providers;
 
 public static class ProviderRegistration
@@ -40,10 +42,15 @@ public static class ProviderRegistration
             resilience.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(15);
         });
 
-        // The aggregation service asks for IEnumerable<IExternalApiProvider> and gets every registered provider.
-        services.AddTransient<IExternalApiProvider>(serviceProvider =>
-            serviceProvider.GetRequiredService<TProvider>());
-
-        return services;
+    httpClient.AddHttpMessageHandler(serviceProvider => new
+            StatisticsHandler(
+            serviceProvider.GetRequiredService<IApiStatisticsStore>(),
+            providerName,
+            serviceProvider.GetRequiredService<TimeProvider>()));
+            
+    // The aggregation service asks for IEnumerable<IExternalApiProvider> and gets every registered provider.
+    services.AddTransient<IExternalApiProvider>(serviceProvider => serviceProvider.GetRequiredService<TProvider>());
+    
+    return services;
     }
 }

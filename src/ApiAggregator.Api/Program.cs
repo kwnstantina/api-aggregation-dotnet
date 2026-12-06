@@ -1,7 +1,9 @@
 using ApiAggregator.Api.Providers;
 using ApiAggregator.Api.Services;
+using ApiAggregator.Api.Statistics;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +44,15 @@ AddProviderOptions<AggregationOptions>(
         && options.StaleDataDuration > TimeSpan.Zero,
     "Aggregation durations must be greater than zero.");
 
+AddProviderOptions<StatisticsOptions>(
+    builder.Services,
+    builder.Configuration,
+    StatisticsOptions.SectionName,
+    options => options.FastThresholdMs > 0
+        && options.SlowThresholdMs > 0
+        && options.SampleRetention > TimeSpan.Zero,
+    "Statistics thresholds and sample retention must be greater than zero.");
+
 
 // Register external API providers with typed HttpClients
 builder.Services.AddExternalApiProvider<WeatherProvider>(WeatherProvider.Name);
@@ -74,6 +85,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();
