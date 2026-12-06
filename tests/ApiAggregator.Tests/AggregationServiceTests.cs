@@ -18,18 +18,18 @@ public sealed class AggregationServiceTests
         SizeLimit = 1_000
     });
     private AggregationService CreateService(AggregationOptions? options,
-    params IExternalApiProvider[] sources) => new(sources, _cache, Options.Create(options ?? new
+    params IExternalApiProvider[] providers) => new(providers, _cache, Options.Create(options ?? new
 
     AggregationOptions()), TimeProvider.System,
     NullLogger<AggregationService>.Instance);
     private AggregationService CreateService(params IExternalApiProvider[]
-    sources) => CreateService(null, sources);
+    providers) => CreateService(null, providers);
     [Fact]
-    public async Task Combines_items_from_every_source()
+    public async Task Combines_items_from_every_provider()
     {
         var service = CreateService(
-        FakeSource.Returning("news", Item("news", "A", Day1)),
-        FakeSource.Returning("github", Item("github", "B", Day2),
+        FakeProvider.Returning("news", Item("news", "A", Day1)),
+        FakeProvider.Returning("github", Item("github", "B", Day2),
 
         Item("github", "C", Day3)));
 
@@ -43,10 +43,10 @@ public sealed class AggregationServiceTests
         status.State));
     }
     [Fact]
-    public async Task Category_filter_skips_other_sources_entirely()
+    public async Task Category_filter_skips_other_providers_entirely()
     {
-        var news = FakeSource.Returning("news", Item("news", "A", Day1));
-        var github = FakeSource.Returning("github", Item("github", "B",
+        var news = FakeProvider.Returning("news", Item("news", "A", Day1));
+        var github = FakeProvider.Returning("github", Item("github", "B",
 
         Day1));
 
@@ -62,7 +62,7 @@ public sealed class AggregationServiceTests
     [Fact]
     public async Task Sorts_by_date_newest_first_by_default()
     {
-        var service = CreateService(FakeSource.Returning("news",
+        var service = CreateService(FakeProvider.Returning("news",
         Item("news", "old", Day1), Item("news", "newest", Day3),
 
         Item("news", "middle", Day2)));
@@ -81,7 +81,7 @@ public sealed class AggregationServiceTests
     public async Task Sorts_by_relevance(SortOrder order, string[]
     expected)
     {
-        var service = CreateService(FakeSource.Returning("news",
+        var service = CreateService(FakeProvider.Returning("news",
         Item("news", "mid", Day1, 0.5), Item("news", "high", Day1, 0.9),
 
         Item("news", "low", Day1, 0.1)));
@@ -100,7 +100,7 @@ public sealed class AggregationServiceTests
     [Fact]
     public async Task Filters_by_date_range()
     {
-        var service = CreateService(FakeSource.Returning("news",
+        var service = CreateService(FakeProvider.Returning("news",
         Item("news", "day1", Day1), Item("news", "day2", Day2),
 
         Item("news", "day3", Day3)));
@@ -117,7 +117,7 @@ public sealed class AggregationServiceTests
     [Fact]
     public async Task Limit_cuts_the_list_but_total_counts_every_match()
     {
-        var service = CreateService(FakeSource.Returning("news",
+        var service = CreateService(FakeProvider.Returning("news",
         Item("news", "1", Day1), Item("news", "2", Day2), Item("news",
 
         "3", Day3)));
@@ -129,11 +129,11 @@ public sealed class AggregationServiceTests
         Assert.Equal(3, result.TotalItems);
     }
     [Fact]
-    public async Task A_failing_source_does_not_break_the_response()
+    public async Task A_failing_provider_does_not_break_the_response()
     {
         var service = CreateService(
-        FakeSource.Returning("news", Item("news", "A", Day1)),
-        FakeSource.Failing("github"));
+        FakeProvider.Returning("news", Item("news", "A", Day1)),
+        FakeProvider.Failing("github"));
         var result = await service.AggregateAsync(new AggregationQuery(),
 
         CancellationToken.None);
@@ -147,7 +147,7 @@ public sealed class AggregationServiceTests
     [Fact]
     public async Task Second_identical_request_is_served_from_cache()
     {
-        var news = FakeSource.Returning("news", Item("news", "A", Day1));
+        var news = FakeProvider.Returning("news", Item("news", "A", Day1));
         var service = CreateService(news);
         await service.AggregateAsync(new AggregationQuery
         {
@@ -164,10 +164,10 @@ public sealed class AggregationServiceTests
     }
     [Fact]
     public async Task
-    Falls_back_to_the_last_good_data_when_the_source_fails()
+    Falls_back_to_the_last_good_data_when_the_provider_fails()
     {
         var fail = false;
-        var news = new FakeSource("news", "news", (_, _) => fail
+        var news = new FakeProvider("news", "news", (_, _) => fail
         ? throw new HttpRequestException("Simulated outage")
         : Task.FromResult<IReadOnlyList<AggregatedItem>>([Item("news",
 
@@ -198,9 +198,9 @@ public sealed class AggregationServiceTests
         Assert.Equal(ProviderState.Stale, Assert.Single(result.Providers).State);
     }
     [Fact]
-    public async Task Calls_sources_in_parallel()
+    public async Task Calls_providers_in_parallel()
     {
-        // Each source waits until both have started; sequential execution would time out.
+        // Each provider waits until both have started; sequential execution would time out.
         var bothStarted = new
 
         TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -217,8 +217,8 @@ public sealed class AggregationServiceTests
             await bothStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             return [];
         }
-        var service = CreateService(new FakeSource("news", "news",
-        WaitForTheOther), new FakeSource("github", "github", WaitForTheOther));
+        var service = CreateService(new FakeProvider("news", "news",
+        WaitForTheOther), new FakeProvider("github", "github", WaitForTheOther));
         var result = await service.AggregateAsync(new AggregationQuery(),
 
         CancellationToken.None);
@@ -232,7 +232,7 @@ public sealed class AggregationServiceTests
     {
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
-        var news = new FakeSource("news", "news", (_, token) =>
+        var news = new FakeProvider("news", "news", (_, token) =>
         Task.FromCanceled<IReadOnlyList<AggregatedItem>>(token));
 
         var service = CreateService(news);

@@ -5,10 +5,9 @@ using ApiAggregator.Tests.Fakes;
 using Microsoft.Extensions.Options;
 namespace ApiAggregator.Tests;
 
-public sealed class SourceParsingTests
+public sealed class ProviderParsingTests
 {
-    private static HttpClient ClientFor(StubHttpMessageHandler handler,
-    string? baseUrl = null) =>
+    private static HttpClient ClientFor(StubHttpMessageHandler handler,string? baseUrl = null) =>
 
     new(handler)
     {
@@ -30,11 +29,11 @@ public sealed class SourceParsingTests
 
         StubHttpMessageHandler.Json(json));
 
-        var source = new HackerNewsProvider(ClientFor(handler, "https://hn.test/"),
+        var provider = new HackerNewsProvider(ClientFor(handler, "https://hn.test/"),
 
         Options.Create(new ProviderOptions.NewsOptions { MaxResults = 20 }));
 
-        var items = await source.FetchAsync(new AggregationQuery
+        var items = await provider.FetchAsync(new AggregationQuery
         {
             Search =
         "c# async"
@@ -65,9 +64,9 @@ public sealed class SourceParsingTests
 
         StubHttpMessageHandler.Json(json));
 
-        var source = new GitHubProvider(ClientFor(handler,
+        var provider = new GitHubProvider(ClientFor(handler,
         "https://github.test/"), Options.Create(new ProviderOptions.GitHubOptions { MaxResults = 20 }));
-        var item = Assert.Single(await source.FetchAsync(new
+        var item = Assert.Single(await provider.FetchAsync(new
 
         AggregationQuery(), CancellationToken.None));
         Assert.Equal("dotnet/runtime", item.Title);
@@ -91,8 +90,8 @@ public sealed class SourceParsingTests
         = "https://geo.test/search",
             ForecastUrl = "https://forecast.test/v1"
         });
-        var source = new WeatherProvider(ClientFor(handler), options);
-        var item = Assert.Single(await source.FetchAsync(new AggregationQuery
+        var provider = new WeatherProvider(ClientFor(handler), options);
+        var item = Assert.Single(await provider.FetchAsync(new AggregationQuery
         { Location = "Athens" }, CancellationToken.None));
         Assert.Equal("Athens, Greece: 15.3 °C, clear sky", item.Title);
         Assert.Equal(new DateTimeOffset(2026, 12, 4, 10, 0, 0,
@@ -107,11 +106,11 @@ public sealed class SourceParsingTests
         var handler = new StubHttpMessageHandler(_ =>
 
         StubHttpMessageHandler.Json("""{"generationtime_ms":0.5}"""));
-        var source = new WeatherProvider(ClientFor(handler), Options.Create(new
+        var provider = new WeatherProvider(ClientFor(handler), Options.Create(new
         ProviderOptions.WeatherOptions
         { GeocodingUrl = "https://geo.test/search" }));
 
-        var items = await source.FetchAsync(new AggregationQuery
+        var items = await provider.FetchAsync(new AggregationQuery
         {
             Location =
         "Nowhere"
@@ -126,11 +125,11 @@ public sealed class SourceParsingTests
         var handler = new StubHttpMessageHandler(_ => new
         HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 
-        var source = new HackerNewsProvider(ClientFor(handler, "https://hn.test/"),
+        var provider = new HackerNewsProvider(ClientFor(handler, "https://hn.test/"),
 
         Options.Create(new ProviderOptions.NewsOptions { MaxResults = 20 }));
 
         await Assert.ThrowsAsync<HttpRequestException>(() =>
-        source.FetchAsync(new AggregationQuery(), CancellationToken.None));
+        provider.FetchAsync(new AggregationQuery(), CancellationToken.None));
     }
 }
