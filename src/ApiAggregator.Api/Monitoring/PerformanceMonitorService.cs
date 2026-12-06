@@ -19,8 +19,7 @@ public sealed class PerformanceMonitorService : BackgroundService
         _timeProvider = timeProvider;
         _logger = logger;
     }
-    protected override async Task ExecuteAsync(CancellationToken
-    stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var settings = _options.Value;
         using var timer = new PeriodicTimer(settings.CheckInterval, _timeProvider);
@@ -32,9 +31,7 @@ public sealed class PerformanceMonitorService : BackgroundService
                 foreach (var anomaly in _detector.Detect())
                 {
                     _logger.LogWarning(
-                    "Performance anomaly: {Api} averaged {RecentMs} ms over the last {Window} ({Requests} requests) against {OverallMs} ms overall", anomaly.Api, anomaly.RecentAverageMs,
-                    settings.RecentWindow, anomaly.RecentRequests, anomaly.OverallAverageMs);
-
+                    "Performance anomaly: {Api} averaged {RecentMs} ms over the last {Window} ({Requests} requests) against {OverallMs} ms overall", anomaly.Api, anomaly.RecentAverageMs, settings.RecentWindow, anomaly.RecentRequests, anomaly.OverallAverageMs);
                 }
             }
             catch (Exception ex)

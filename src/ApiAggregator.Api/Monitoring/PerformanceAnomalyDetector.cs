@@ -31,22 +31,14 @@ public sealed class PerformanceAnomalyDetector
         foreach (var api in _store.GetAll())
         {
             var recent = _store.GetSummarySince(api.Api, since);
-            if (recent.Requests < settings.MinimumRequests ||
-
-            api.AverageResponseTimeMs <= 0)
-
+            if (recent.Requests < settings.MinimumRequests || api.AverageResponseTimeMs <= 0)
             {
                 continue;
             }
-            if (recent.AverageResponseTimeMs > api.AverageResponseTimeMs * (1
-
-            + settings.AnomalyThreshold))
-
+            if (recent.AverageResponseTimeMs > api.AverageResponseTimeMs * (1 + settings.AnomalyThreshold))
             {
                 anomalies.Add(new PerformanceAnomaly(api.Api,
-
                 recent.AverageResponseTimeMs, api.AverageResponseTimeMs, recent.Requests));
-
             }
         }
         return anomalies;

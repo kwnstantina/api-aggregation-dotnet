@@ -10,8 +10,7 @@ namespace ApiAggregator.Tests;
 
 public sealed class AggregationServiceTests
 {
-    private static readonly DateTimeOffset Day1 = new(2026, 1, 1, 0, 0, 0,
-    TimeSpan.Zero);
+    private static readonly DateTimeOffset Day1 = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Day2 = Day1.AddDays(1);
     private static readonly DateTimeOffset Day3 = Day1.AddDays(2);
     private readonly MemoryCache _cache = new(new MemoryCacheOptions
@@ -19,9 +18,7 @@ public sealed class AggregationServiceTests
         SizeLimit = 1_000
     });
     private AggregationService CreateService(AggregationOptions? options,
-    params IExternalApiProvider[] sources) =>
-
-    new(sources, _cache, Options.Create(options ?? new
+    params IExternalApiProvider[] sources) => new(sources, _cache, Options.Create(options ?? new
 
     AggregationOptions()), TimeProvider.System,
     NullLogger<AggregationService>.Instance);
