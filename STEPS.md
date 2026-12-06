@@ -56,7 +56,46 @@ Despite of the  comppiler warnings (It’s a nullable reference warning, specifi
 For now each provider will have the own typed HttpClient with each one name.
 
 
+4. Typed HttpClient with resilience
+
+At this step we will fix the ISSUE we created at the step 3 with the `each provider will have the own typed HttpClient`
+Goal: Apply proper error handling, handle transient failures gracefully and implement a
+fallback mechanism in case any of the external APIs are unavailable.
+
+Based on the official documentation I added:
+*rate limiter*: caps concurrent outgoing calls.
+*total request timeout*: The max time for the whole call, 10s
+*retry*: 2 retries,200ms based delay.Retries 5xx, 408, 429,networ kerrors and
+timeouts, with exponential
+backoff and jitter
+*Circuit breaker* : After too many failures,
+fails at once for a while
+instead of calling a dead
+API. Current set up Opens at 50% failures
+over at least 5 calls in 30
+s, for 15 s
+
+
+*Attempt timeout* : Upper limit for one attent, 3s
+
+_Note_: The numbers in ProviderRegistration.cs are primarily initial compromise choices, rather than values ​​that can be proven to be ideal. There is no indication in the code that they are based on measurements.
+
+Currect Program cs changed.
 
 
 
 
+5. Aggregation Service
+
+Wrap up: We need a service that calls the selected provider in parallel,
+caches each result, falls back to the last good copy when a source fails, then
+filters, sorts and limits the merged list.
+
+Decisions:Parallelism here is I/O concurrency with Task.WhenAll. The
+response takes as long as the slowest source, and a failing source degrades to cached
+data instead of failing the request.
+Circuit break per retry not to act per result.
+
+I get error  ---> System.InvalidOperationException: Error while validating the service descriptor 'ServiceType: ApiAggregator.Api.Services.IAggregationService Lifetime: Scoped ImplementationType: ApiAggregator.Api.Services.AggregationService': Unable to resolve service for type 'Microsoft.Extensions.Caching.Memory.IMemoryCache' while attempting to activate 'ApiAggregator.Api.Services.AggregationService'. 
+
+So I added also to the Program.cs all the DI missing.

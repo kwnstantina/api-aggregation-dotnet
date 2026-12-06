@@ -23,7 +23,7 @@ public sealed class HackerNewsProvider : IExternalApiProvider
     {
        var response = await _http.GetFromJsonAsync<SearchResponse>(
        BuildRequestUri(query), cancellationToken);
-       var hits = response?.Hits ?? throw new InvalidOperationException("No hits returned from HackerNews API");
+       var hits = response?.Hits ?? throw new InvalidOperationException("Hacker News returned an empty response body.");
 
         return hits.Select((hit, index) => ToItem(hit, Ranking.FromRank(index, hits.Count))).ToList();
     }

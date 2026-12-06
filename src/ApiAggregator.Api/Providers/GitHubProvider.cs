@@ -27,7 +27,7 @@ public sealed class GitHubProvider : IExternalApiProvider
         var response = await _http.GetFromJsonAsync<SearchResponse>(
             BuildRequestUri(query), cancellationToken);
 
-        var repos = response?.Items ?? throw new InvalidOperationException("No items returned from GitHub API");
+        var repos = response?.Items ?? throw new InvalidOperationException("GitHub returned an empty response body.");
 
         return repos
             .Select((repo, index) => ToItem(repo, Ranking.FromRank(index, repos.Count)))

@@ -63,7 +63,7 @@ public sealed class WeatherProvider : IExternalApiProvider
         }).ToUriComponent();
 
         var response = await _http.GetFromJsonAsync<ForecastResponse>(uri, ct);
-        return response?.Current ?? throw new InvalidOperationException("No current weather returned from API");
+        return response?.Current ?? throw new InvalidOperationException("Open-Meteo returned no current weather.");
     }
 
     private AggregatedItem ToItem(Place place, CurrentWeather now,double relevance)

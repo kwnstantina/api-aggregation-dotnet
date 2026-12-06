@@ -7,7 +7,7 @@ public enum ProviderState
     Live,
     /// <summary>Served from the cache; the API was not called.</summary>
     Cached,
-    /// <summary>The API failed; i will return the data from the cache (fallback).</summary>
+    /// <summary>The API failed; the last good copy from the cache is returned (fallback).</summary>
     Stale,
     /// <summary>The API failed and no earlier copy exists; no items from this source.</summary>
     Failed
@@ -19,7 +19,7 @@ public sealed record ProviderStatus(
     int ItemCount,
     double DurationMs,
     string? Error,
-    DateTimeOffset FetchedAt);
+    DateTimeOffset? FetchedAt); // when the data was fetched from the API; null when nothing was fetched (Failed)
 
 public sealed record AggregationResponse(
     DateTimeOffset GeneratedAt,
