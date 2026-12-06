@@ -132,3 +132,9 @@ warnings.
 The demo issues its own HMAC-signed tokens to keep the project
 self-contained. In production I would delegate sign-in to an identity provider and only validate tokens here. I uncomment the [Authorize] on the controllers
 
+
+10. Goal: Write unit tests to ensure the reliability and correctness of the codebase.
+
+I will use some helpers for the unit Tests.
+The tests cover the behaviour that matters: failure isolation, the
+fallback, caching, real parallelism and thread safety.Not integration tests on this project.
