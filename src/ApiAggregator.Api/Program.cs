@@ -21,9 +21,6 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(openApi => openApi.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-
 
 // --- Shared infrastructure ---
 builder.Services.AddSingleton(TimeProvider.System);
@@ -80,19 +77,6 @@ AddProviderOptions<PerformanceMonitorOptions>(
         && options.AnomalyThreshold > 0
         && options.MinimumRequests > 0,
     "Performance monitor options must be greater than zero.");
-
-AddProviderOptions<JwtOptions>(
-    builder.Services,
-    builder.Configuration,
-    JwtOptions.SectionName,
-    options => !string.IsNullOrWhiteSpace(options.Issuer)
-        && !string.IsNullOrWhiteSpace(options.Audience)
-        && !string.IsNullOrWhiteSpace(options.SigningKey)
-        && options.SigningKey.Length >= 32
-        && options.ExpiryMinutes > 0
-        && !string.IsNullOrWhiteSpace(options.DemoUser)
-        && !string.IsNullOrWhiteSpace(options.DemoPassword),
-    "Jwt options are invalid.");
 
 // --- Statistics and the background anomaly monitor ---
 builder.Services.AddSingleton<IApiStatisticsStore, InMemoryApiStatisticsStore>();

@@ -77,11 +77,9 @@ public sealed class AggregationService : IAggregationService
             if (_cache.TryGetValue(staleKey, out CachedResult? stale) && stale is not null)
                 return Result(stale.Items, stale.FetchedAt, ProviderState.Stale, "Provider unavailable; showing the last good data.");
 
-            return Result(Array.Empty<AggregatedItem>(), _timeProvider.GetUtcNow(),
-                ProviderState.Failed, "Provider unavailable.");
+            return Result([], null, ProviderState.Failed, "Provider unavailable.");
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
         var fetched = new CachedResult(items, _timeProvider.GetUtcNow());
         var settings = _options.Value;
 
@@ -98,7 +96,7 @@ public sealed class AggregationService : IAggregationService
 
         return Result(fetched.Items, fetched.FetchedAt, ProviderState.Live, null);
 
-        ProviderResult Result(IReadOnlyList<AggregatedItem> items, DateTimeOffset fetchedAt, ProviderState state, string? error) =>
+        ProviderResult Result(IReadOnlyList<AggregatedItem> items, DateTimeOffset? fetchedAt, ProviderState state, string? error) =>
             new(items, new ProviderStatus(
                 provider.ProviderName,
                 state,
