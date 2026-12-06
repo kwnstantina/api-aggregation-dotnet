@@ -35,7 +35,27 @@ parameters (e.g., date, relevance, category).
 Goal: Apply proper error handling, handle transient failures gracefully and implement a
 fallback mechanism in case any of the external APIs are unavailable.
 
-I have added for states for the provider. Live
+I have added for states for the provider. Live, Cached, Failed, Stale
+
+3. The external API provider as an interface
+
+Read the documentation for each of the three APIs
+I didn't add Token for Github at this stage.
+
+Despite of the  comppiler warnings (It’s a nullable reference warning, specifically compiler warning CS8604), I did't fallback to an emty response for now, but I decided to throw exception instead.
+
+- Contract: a provider only fetches and maps; it never catches errors.
+  - API error (4xx/5xx): GetFromJsonAsync calls EnsureSuccessStatusCode and throws HttpRequestException.
+  - Empty body (null): the provider throws explicitly an empty body.
+    First I returned an empty list, but then the aggregator would report "Live, 0 items" and
+    never use the fallback. Then I let it fail with a NullReferenceException – it worked, but
+    the compiler warned and the log looked like a bug. An explicit exception states the intent.
+  - No results (unknown city): empty list. This is a valid answer, not a failure.
+  The exception is the signal for the aggregator to fall back to the last good data.
+
+For now each provider will have the own typed HttpClient with each one name.
+
+
 
 
 

@@ -15,5 +15,5 @@ It is a file I use to explain what steps and thought I have done while I am deve
   2.https://hn.algolia.com/api
   3.https://docs.github.com/en/rest/search/search?apiVersion=2026-03-10#search-repositories
 
-  For demo purposes and because they are free.
-  
+  For demo purposes and because they are free to use.
+
